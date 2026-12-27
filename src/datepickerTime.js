@@ -114,9 +114,12 @@ export default class DatepickerTime {
     }
 
 
-    setTime(date) {
-        this.setMinMaxTime(date);
-        this.setCurrentTime(date);
+    setTime(date, updateTime = true) {
+        let {hours, minutes} = updateTime ? getParsedDate(date) : this;
+
+        this.setMinMaxTime(date, hours);
+        this.hours = clamp(hours, this.minHours, this.maxHours);
+        this.minutes = clamp(minutes, this.minMinutes, this.maxMinutes);
     }
 
     addTimeToDate(date) {
@@ -125,25 +128,18 @@ export default class DatepickerTime {
         date.setMinutes(this.minutes);
     }
 
-    setMinMaxTime(date) {
+    setMinMaxTime(date, hours) {
         this.setMinMaxTimeFromOptions();
 
         if (date) {
             let {minDate, maxDate} = this.dp;
             if (minDate && isSameDate(date, minDate)) {
-                this.setMinTimeFromMinDate(minDate);
+                this.setMinTimeFromMinDate(minDate, hours);
             }
             if (maxDate && isSameDate(date, maxDate)) {
-                this.setMaxTimeFromMaxDate(maxDate);
+                this.setMaxTimeFromMaxDate(maxDate, hours);
             }
         }
-    }
-
-    setCurrentTime(date) {
-        let {hours, minutes} = date ? getParsedDate(date) : this;
-
-        this.hours = clamp(hours, this.minHours, this.maxHours);
-        this.minutes = clamp(minutes, this.minMinutes, this.maxMinutes);
     }
 
     setMinMaxTimeFromOptions() {
@@ -157,26 +153,18 @@ export default class DatepickerTime {
         this.maxMinutes = clamp(maxMinutes, 0, maxMinutesPossible);
     }
 
-    setMinTimeFromMinDate(date) {
-        let {lastSelectedDate} = this.dp;
-
+    setMinTimeFromMinDate(date, hours) {
         this.minHours = date.getHours();
 
-        if (lastSelectedDate && lastSelectedDate.getHours() > date.getHours()) {
-            this.minMinutes = this.opts.minMinutes;
-        } else {
+        if (hours <= this.minHours) {
             this.minMinutes = date.getMinutes();
         }
     }
 
-    setMaxTimeFromMaxDate(date) {
-        let {lastSelectedDate} = this.dp;
-
+    setMaxTimeFromMaxDate(date, hours) {
         this.maxHours = date.getHours();
 
-        if (lastSelectedDate && lastSelectedDate.getHours() < date.getHours()) {
-            this.maxMinutes = this.opts.maxMinutes;
-        } else {
+        if (hours >= this.maxHours) {
             this.maxMinutes = date.getMinutes();
         }
     }
@@ -210,9 +198,7 @@ export default class DatepickerTime {
         if (!date) return;
 
         // Check if date is minDate or maxDate and set timepicker's time to corresponding values
-        this.setMinMaxTime(date);
-        this.setCurrentTime(updateTime ? date : false);
-
+        this.setTime(date, updateTime);
         this.addTimeToDate(date);
     }
 
@@ -228,6 +214,15 @@ export default class DatepickerTime {
             name = $target.getAttribute('name');
 
         this[name] = $target.value;
+
+        if (name === 'hours' && (this.dp.minDate || this.dp.maxDate)) {
+            // The first time change selects today if no date has been selected.
+            this.setTime(this.dp.lastSelectedDate || new Date(), false);
+            this.updateSliders();
+            // A new minimum can shift the range input's step base.
+            this.minutes = this.$minutes.valueAsNumber;
+        }
+
         this.updateText();
 
         this.dp.trigger(consts.eventChangeTime, {

@@ -641,6 +641,50 @@ describe('OPTIONS TESTS', () => {
         });
     });
 
+    describe('timepicker', () => {
+        function changeSlider(name, value) {
+            let slider = $datepicker.querySelector(`input[name="${name}"]`);
+            slider.value = value;
+            slider.dispatchEvent(new Event('input'));
+        }
+
+        it.each([
+            ['minDate', 14, 35, 1],
+            ['maxDate', 17, 15, 58],
+        ])('should apply the %s minute limit only at the boundary hour', (option, hour, minute, otherMinute) => {
+            init({
+                timepicker: true,
+                [option]: new Date(2024, 0, 12, hour, minute),
+                selectedDates: [new Date(2024, 0, 12, hour, minute)],
+            });
+            let minutes = $datepicker.querySelector('input[name="minutes"]');
+
+            changeSlider('hours', 16);
+            expect(minutes.min).toBe('0');
+            expect(minutes.max).toBe('59');
+            changeSlider('minutes', otherMinute);
+            expect(dp.lastSelectedDate.getMinutes()).toBe(otherMinute);
+
+            changeSlider('hours', hour);
+            expect(minutes.value).toBe(String(minute));
+            expect(dp.lastSelectedDate.getMinutes()).toBe(minute);
+        });
+
+        it('should use the incoming hour when both limits are on the selected day', () => {
+            init({
+                timepicker: true,
+                minDate: new Date(2024, 0, 12, 14, 35),
+                maxDate: new Date(2024, 0, 12, 17, 15),
+                selectedDates: [new Date(2024, 0, 12, 14, 35)],
+            });
+
+            dp.selectDate(new Date(2024, 0, 12, 16, 1), {updateTime: true});
+
+            expect(dp.lastSelectedDate.getMinutes()).toBe(1);
+            expect($datepicker.querySelector('input[name="minutes"]').value).toBe('1');
+        });
+    });
+
     describe('onBeforeSelect', () => {
         it('should receive correct arguments', (done) => {
             const selectedDate = new Date('2023-07-18');
