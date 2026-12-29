@@ -38,6 +38,9 @@ export default class DatepickerCell {
         this._createElement();
         this._bindDatepickerEvents();
 
+        // Month and year cells use the first day of the period as their date.
+        if (this.type !== consts.days) return;
+
         if (this.customData?.disabled) {
             this.dp.disableDate(this.date);
         } else if (this.customData?.disabled === false) {
@@ -77,7 +80,7 @@ export default class DatepickerCell {
         let {minDate, maxDate, isDateDisabled} = this.dp;
         let {day} = getParsedDate(this.date);
         let isOutOfMinMaxRange = this._isOutOfMinMaxRange();
-        let isDisabled = isDateDisabled(this.date);
+        let isDisabled = this.type === consts.days ? isDateDisabled(this.date) : this.customData?.disabled;
 
         let classNameCommon = classNames(
             'air-datepicker-cell',
@@ -100,13 +103,13 @@ export default class DatepickerCell {
                 break;
             case consts.months:
                 classNameType = classNames({
-                    '-disabled-': isOutOfMinMaxRange
+                    '-disabled-': isOutOfMinMaxRange || isDisabled
                 });
                 break;
             case consts.years:
                 classNameType = classNames({
                     '-other-decade-': this.isOtherDecade,
-                    '-disabled-': isOutOfMinMaxRange || (this.isOtherDecade && !selectOtherYears)
+                    '-disabled-': isOutOfMinMaxRange || isDisabled || (this.isOtherDecade && !selectOtherYears)
                 });
                 break;
         }

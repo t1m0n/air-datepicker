@@ -179,6 +179,9 @@ export default class DatepickerKeyboard {
         }
 
         if (key === 'Enter') {
+            const cell = dp.getCell(focusDate || dp.viewDate, dp.currentViewSingular);
+            if (!cell || cell.adpCell.isDisabled) return;
+
             if (dp.currentView !== opts.minView) {
                 dp.down();
                 return;

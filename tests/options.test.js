@@ -547,6 +547,58 @@ describe('OPTIONS TESTS', () => {
             expect(cell.classList.contains('-disabled-')).toBe(true);
         });
 
+        it.each([consts.months, consts.years])('should disable cells in the %s view', (view) => {
+            const startDate = new Date(2024, 0, 1);
+            init({
+                view,
+                startDate,
+                onRenderCell({date}) {
+                    return {disabled: date.getFullYear() !== 2023};
+                }
+            });
+
+            const cell = dp.getCell(startDate, dp.currentViewSingular);
+            expect(cell).toHaveClass('-disabled-');
+            cell.click();
+            expect(dp.currentView).toBe(view);
+
+            dp.setFocusDate(startDate);
+            dp.$el.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+            expect(dp.currentView).toBe(view);
+            expect(dp.isDateDisabled(startDate)).toBe(false);
+        });
+
+        it('should not select a disabled month after navigating to the next year', () => {
+            init({
+                startDate: new Date(2024, 0, 17),
+                view: consts.months,
+                minView: consts.months,
+                onRenderCell({date}) {
+                    return {disabled: date.getFullYear() !== 2023};
+                }
+            });
+
+            dp.setFocusDate(new Date(2024, 1, 1));
+            dp.next();
+            dp.$el.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+            expect(dp.selectedDates).toHaveLength(0);
+        });
+
+        it('should keep disabled days separate from month cells', () => {
+            const startDate = new Date(2024, 0, 1);
+            init({
+                startDate,
+                onRenderCell({cellType}) {
+                    if (cellType === consts.month) return {disabled: false};
+                }
+            });
+
+            dp.disableDate(startDate);
+            dp.setCurrentView(consts.months);
+            expect(dp.getCell(startDate, consts.month)).not.toHaveClass('-disabled-');
+            expect(dp.isDateDisabled(startDate)).toBe(true);
+        });
+
         it('should be able to change cell html', () => {
             init({
                 inline: true,
